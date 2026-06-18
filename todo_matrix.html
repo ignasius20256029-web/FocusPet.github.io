@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusPet – Matriks Prioritas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --q1: #FF6B6B; --q1-bg: #FFF0F0; --q1-border: #FFCDD2;
+    --q2: #4ECDC4; --q2-bg: #F0FFFE; --q2-border: #B2EBF2;
+    --q3: #FFB347; --q3-bg: #FFF8F0; --q3-border: #FFE0B2;
+    --q4: #A8A8B3; --q4-bg: #F5F5FA; --q4-border: #E0E0E8;
+    --bg: #F0EDF8;
+    --card: #FFFFFF;
+    --text: #1A1A2E;
+    --muted: #6B6B8A;
+    --accent: #7C3AED;
+    --accent-light: #EDE9FE;
+    --radius: 16px;
+    --shadow: 0 4px 24px rgba(124,58,237,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #7C3AED 0%, #9F67FA 60%, #C084FC 100%);
+    padding: 20px 32px; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.3);
+  }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo-text { font-size:1.5rem; font-weight:800; color:#fff; letter-spacing:-0.5px; }
+  .logo-sub { font-size:0.75rem; color:rgba(255,255,255,0.7); font-weight:500; }
+
+  /* STREAK */
+  .streak-badge {
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25);
+    border-radius:50px; padding:8px 18px; color:#fff; backdrop-filter:blur(8px);
+  }
+  .streak-fire { font-size:1.4rem; }
+  .streak-count { font-size:1.5rem; font-weight:800; line-height:1; }
+  .streak-label { font-size:0.7rem; color:rgba(255,255,255,0.7); margin-top:2px; }
+  .streak-info { display:flex; flex-direction:column; }
+
+  /* PET SECTION */
+  .pet-section {
+    background: var(--card); border-radius: var(--radius);
+    padding: 20px 24px; margin: 20px 24px 0;
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 20px;
+  }
+  .pet-avatar {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: linear-gradient(135deg, #1a1a2e, #2d1b69);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; flex-shrink: 0;
+    border: 3px solid #4C1D95;
+    transition: transform 0.3s ease; cursor: pointer;
+    box-shadow: 0 0 20px rgba(124,58,237,0.3);
+  }
+  .pet-avatar:hover { transform: scale(1.08) rotate(-5deg); }
+  .pet-avatar.howl { animation: howl 0.5s ease; }
+  @keyframes howl {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.15) rotate(-8deg); }
+    60%  { transform: scale(1.1) rotate(6deg); }
+    100% { transform: scale(1); }
+  }
+
+  .pet-info { flex: 1; min-width: 0; }
+  .pet-name-row { display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap; }
+
+  /* Nama pet – editable inline */
+  .pet-name-display {
+    font-size:1.1rem; font-weight:700; cursor:pointer;
+    border-bottom: 2px dashed transparent;
+    transition: border-color 0.2s; padding-bottom:1px;
+  }
+  .pet-name-display:hover { border-color: var(--accent); }
+  .pet-name-input {
+    font-size:1.1rem; font-weight:700; font-family:inherit;
+    border: 2px solid var(--accent); border-radius:8px;
+    padding: 2px 8px; outline:none; color:var(--text);
+    background: var(--accent-light); width: 160px;
+    display:none;
+  }
+  .pet-name-hint {
+    font-size:0.68rem; color:var(--muted); display:flex; align-items:center; gap:4px;
+  }
+  .pet-name-hint svg { width:11px; height:11px; }
+
+  .pet-level-badge {
+    background: var(--accent); color: #fff;
+    font-size:0.7rem; font-weight:700; padding: 3px 10px; border-radius:20px;
+  }
+  .pet-species {
+    font-size:0.7rem; font-weight:600; color:#7C3AED;
+    background:#EDE9FE; padding:2px 8px; border-radius:20px;
+  }
+  .pet-mood { font-size:0.82rem; color: var(--muted); margin-bottom:10px; font-style:italic; }
+  .xp-bar-wrap { background:#F3F0FF; border-radius:10px; height:10px; overflow:hidden; }
+  .xp-bar {
+    height:100%; border-radius:10px;
+    background: linear-gradient(90deg, #4C1D95, #7C3AED, #A78BFA);
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+  .xp-label { font-size:0.72rem; color:var(--muted); margin-top:5px; display:flex; justify-content:space-between; }
+  .pet-stats { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+  .pet-stat { text-align:center; }
+  .pet-stat-val { font-size:1.3rem; font-weight:800; color:var(--accent); }
+  .pet-stat-lbl { font-size:0.65rem; color:var(--muted); font-weight:500; }
+
+  /* ADD TASK */
+  .add-section {
+    margin: 16px 24px; background: var(--card);
+    border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow);
+  }
+  .add-title { font-size:0.85rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:14px; }
+  .add-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .add-input {
+    flex:1; min-width:200px; padding:12px 16px;
+    border:2px solid #E8E8F0; border-radius:12px;
+    font-family:inherit; font-size:0.95rem; outline:none;
+    transition:border-color 0.2s; background:#FAFAFA;
+  }
+  .add-input:focus { border-color:var(--accent); background:#fff; }
+  .slider-group { display:flex; flex-direction:column; gap:4px; min-width:160px; }
+  .slider-label { font-size:0.75rem; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; }
+  .slider-label span { color:var(--accent); font-weight:700; }
+  input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  .add-btn {
+    padding:12px 24px; background:linear-gradient(135deg, #7C3AED, #9F67FA);
+    color:#fff; border:none; border-radius:12px;
+    font-family:inherit; font-size:0.95rem; font-weight:700;
+    cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; white-space:nowrap;
+  }
+  .add-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(124,58,237,0.35); }
+  .add-btn:active { transform:translateY(0); }
+
+  /* MATRIX */
+  .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 24px 24px; }
+  .quadrant {
+    background: var(--card); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow);
+    border: 1px solid transparent; transition: border-color 0.2s;
+  }
+  .quadrant:hover { border-color: var(--q-color); }
+  .q-header { padding:14px 18px; display:flex; align-items:center; gap:10px; }
+  .q-icon { font-size:1.3rem; }
+  .q-titles { flex:1; }
+  .q-title { font-size:0.9rem; font-weight:700; }
+  .q-subtitle { font-size:0.72rem; color:var(--muted); margin-top:1px; }
+  .q-count { font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:20px; background:rgba(255,255,255,0.7); }
+  .q1 .q-header { background:var(--q1-bg); border-bottom:2px solid var(--q1-border); }
+  .q1 { --q-color: var(--q1); } .q1 .q-title { color:var(--q1); } .q1 .q-count { color:var(--q1); }
+  .q2 .q-header { background:var(--q2-bg); border-bottom:2px solid var(--q2-border); }
+  .q2 { --q-color: var(--q2); } .q2 .q-title { color:var(--q2); } .q2 .q-count { color:var(--q2); }
+  .q3 .q-header { background:var(--q3-bg); border-bottom:2px solid var(--q3-border); }
+  .q3 { --q-color: var(--q3); } .q3 .q-title { color:var(--q3); } .q3 .q-count { color:var(--q3); }
+  .q4 .q-header { background:var(--q4-bg); border-bottom:2px solid var(--q4-border); }
+  .q4 { --q-color: var(--q4); } .q4 .q-title { color:var(--q4); } .q4 .q-count { color:var(--q4); }
+  .q-body { padding:10px 14px; min-height:80px; }
+
+  /* TASK ITEM */
+  .task-item {
+    display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:8px;
+    border-radius:10px; background:#FAFAFA; border:1px solid #EBEBF5;
+    transition:all 0.2s; animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+  .task-item:hover { background:#F3F0FF; border-color:#DDD6FE; }
+  .task-item.done { opacity:0.5; background:#F5F5FA; }
+  .task-item.done .task-name { text-decoration:line-through; color:var(--muted); }
+  .task-check {
+    width:20px; height:20px; flex-shrink:0;
+    border:2px solid var(--q-color,var(--accent)); border-radius:6px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition:all 0.2s; background:#fff;
+  }
+  .task-check:hover { background:var(--q-color,var(--accent)); opacity:0.8; }
+  .task-item.done .task-check { background:var(--q-color,var(--accent)); border-color:var(--q-color,var(--accent)); }
+  .task-check-inner { color:#fff; font-size:0.7rem; display:none; }
+  .task-item.done .task-check-inner { display:block; }
+  .task-name { flex:1; font-size:0.88rem; font-weight:500; }
+  .task-scores { display:flex; gap:5px; }
+  .task-score-pill { font-size:0.65rem; font-weight:700; padding:2px 7px; border-radius:20px; }
+  .score-imp { background:#EDE9FE; color:#7C3AED; }
+  .score-urg { background:#FFF0F0; color:#FF6B6B; }
+  .task-del {
+    width:22px; height:22px; border:none; background:none; cursor:pointer;
+    color:#CCC; font-size:1rem; display:flex; align-items:center; justify-content:center;
+    border-radius:5px; transition:all 0.15s;
+  }
+  .task-del:hover { background:#FFF0F0; color:#FF6B6B; }
+  .empty-state { text-align:center; padding:24px 0; color:var(--muted); font-size:0.82rem; }
+  .empty-icon { font-size:2rem; margin-bottom:6px; }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:#1A1A2E; color:#fff; padding:12px 24px; border-radius:50px;
+    font-size:0.88rem; font-weight:600; transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    z-index:999; white-space:nowrap; box-shadow:0 8px 30px rgba(0,0,0,0.25);
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+
+  /* LEVEL UP MODAL */
+  #levelModal {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.55); z-index:1000;
+    align-items:center; justify-content:center; backdrop-filter:blur(4px);
+  }
+  #levelModal.open { display:flex; }
+  .modal-box {
+    background:#fff; border-radius:24px; padding:40px; text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.2); max-width:360px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from { transform:scale(0.7); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .modal-wolf { font-size:5.5rem; margin-bottom:12px; line-height:1; }
+  .modal-title { font-size:1.5rem; font-weight:800; color:var(--accent); margin-bottom:4px; }
+  .modal-species { font-size:0.9rem; color:var(--muted); font-weight:600; margin-bottom:8px; }
+  .modal-body { color:var(--muted); font-size:0.9rem; margin-bottom:24px; }
+  .modal-btn {
+    padding:12px 32px; background:linear-gradient(135deg,#7C3AED,#9F67FA);
+    color:#fff; border:none; border-radius:12px;
+    font-family:inherit; font-size:1rem; font-weight:700; cursor:pointer;
+  }
+
+  /* NAME EDIT MODAL */
+  #nameModal {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.45); z-index:1001;
+    align-items:center; justify-content:center; backdrop-filter:blur(4px);
+  }
+  #nameModal.open { display:flex; }
+  .name-modal-box {
+    background:#fff; border-radius:20px; padding:32px 36px; text-align:center;
+    box-shadow:0 16px 48px rgba(0,0,0,0.18); width:340px;
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .name-modal-emoji { font-size:3.5rem; margin-bottom:12px; }
+  .name-modal-title { font-size:1.15rem; font-weight:800; color:var(--text); margin-bottom:6px; }
+  .name-modal-sub { font-size:0.82rem; color:var(--muted); margin-bottom:20px; }
+  .name-modal-input {
+    width:100%; padding:12px 16px; border:2px solid #E8E8F0; border-radius:12px;
+    font-family:inherit; font-size:1rem; font-weight:600; text-align:center;
+    outline:none; transition:border-color 0.2s; color:var(--text);
+    margin-bottom:16px;
+  }
+  .name-modal-input:focus { border-color:var(--accent); }
+  .name-modal-btns { display:flex; gap:10px; }
+  .name-modal-cancel {
+    flex:1; padding:11px; border:2px solid #E8E8F0; border-radius:12px;
+    font-family:inherit; font-size:0.95rem; font-weight:600;
+    background:#fff; color:var(--muted); cursor:pointer;
+  }
+  .name-modal-save {
+    flex:1; padding:11px; border:none; border-radius:12px;
+    font-family:inherit; font-size:0.95rem; font-weight:700;
+    background:linear-gradient(135deg,#7C3AED,#9F67FA); color:#fff; cursor:pointer;
+  }
+
+  .matrix-labels { padding:0 24px 4px; display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+
+  @media (max-width:600px) {
+    header { padding:14px 16px; }
+    .pet-section, .add-section { margin-left:12px; margin-right:12px; }
+    .matrix-grid { grid-template-columns:1fr; padding:0 12px 12px; }
+    .matrix-labels { padding:0 12px 4px; }
+    .add-row { flex-direction:column; }
+    .slider-group { min-width:unset; }
+    .pet-stats { flex-direction:row; gap:16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div style="font-size:2rem;">🐺</div>
+    <div>
+      <div class="logo-text">FocusPet</div>
+      <div class="logo-sub">Matriks Prioritas Harian</div>
+    </div>
+  </div>
+  <div class="streak-badge">
+    <div class="streak-fire">🔥</div>
+    <div class="streak-info">
+      <div class="streak-count" id="streakCount">0</div>
+      <div class="streak-label">HARI STREAK</div>
+    </div>
+  </div>
+</header>
+
+<!-- PET -->
+<div class="pet-section">
+  <div class="pet-avatar" id="petAvatar" title="Klik untuk melolong!">🐺</div>
+  <div class="pet-info">
+    <div class="pet-name-row">
+      <!-- Nama yang bisa diklik untuk edit -->
+      <span class="pet-name-display" id="petNameDisplay" title="Klik untuk ganti nama">Wolf</span>
+      <input class="pet-name-input" id="petNameInput" maxlength="20" placeholder="Nama petmu...">
+      <span class="pet-level-badge" id="petLevelBadge">LV 1</span>
+      <span class="pet-species" id="petSpecies">Anak Serigala</span>
+    </div>
+    <div class="pet-name-hint">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H13a1 1 0 011 1v7a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h2M8 1v8M5 6l3-3 3 3"/></svg>
+      Klik nama untuk mengganti
+    </div>
+    <div class="pet-mood" id="petMood">Serigala kecil yang ingin bertumbuh... 🌕</div>
+    <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+    <div class="xp-label">
+      <span id="xpText">0 XP</span>
+      <span id="xpMax">Butuh 10 XP untuk naik level</span>
+    </div>
+  </div>
+  <div class="pet-stats">
+    <div class="pet-stat"><div class="pet-stat-val" id="statDone">0</div><div class="pet-stat-lbl">Selesai</div></div>
+    <div class="pet-stat"><div class="pet-stat-val" id="statTotal">0</div><div class="pet-stat-lbl">Total</div></div>
+  </div>
+</div>
+
+<!-- ADD TASK -->
+<div class="add-section">
+  <div class="add-title">➕ Tambah Kegiatan Baru</div>
+  <div class="add-row">
+    <input class="add-input" id="taskInput" type="text" placeholder="Nama kegiatan..." />
+    <div class="slider-group">
+      <div class="slider-label">🎯 Kepentingan <span id="impVal">5</span>/10</div>
+      <input type="range" id="impSlider" min="1" max="10" value="5">
+    </div>
+    <div class="slider-group">
+      <div class="slider-label">⏰ Urgensi <span id="urgVal">5</span>/10</div>
+      <input type="range" id="urgSlider" min="1" max="10" value="5">
+    </div>
+    <button class="add-btn" onclick="addTask()">Tambahkan</button>
+  </div>
+</div>
+
+<!-- AXIS LABELS -->
+<div class="matrix-labels">
+  <span>← Tidak Mendesak &nbsp;|&nbsp; Mendesak →</span>
+  <span></span>
+</div>
+
+<!-- MATRIX -->
+<div class="matrix-grid">
+  <div class="quadrant q1">
+    <div class="q-header"><span class="q-icon">🚨</span><div class="q-titles"><div class="q-title">Penting & Mendesak</div><div class="q-subtitle">Kerjakan sekarang juga!</div></div><span class="q-count" id="cnt1">0</span></div>
+    <div class="q-body" id="list1"><div class="empty-state"><div class="empty-icon">✅</div>Kosong – bagus!</div></div>
+  </div>
+  <div class="quadrant q2">
+    <div class="q-header"><span class="q-icon">📅</span><div class="q-titles"><div class="q-title">Penting, Tidak Mendesak</div><div class="q-subtitle">Jadwalkan dengan baik</div></div><span class="q-count" id="cnt2">0</span></div>
+    <div class="q-body" id="list2"><div class="empty-state"><div class="empty-icon">📌</div>Belum ada tugas</div></div>
+  </div>
+  <div class="quadrant q3">
+    <div class="q-header"><span class="q-icon">👥</span><div class="q-titles"><div class="q-title">Tidak Penting, Mendesak</div><div class="q-subtitle">Delegasikan jika bisa</div></div><span class="q-count" id="cnt3">0</span></div>
+    <div class="q-body" id="list3"><div class="empty-state"><div class="empty-icon">🔔</div>Belum ada tugas</div></div>
+  </div>
+  <div class="quadrant q4">
+    <div class="q-header"><span class="q-icon">🗑️</span><div class="q-titles"><div class="q-title">Tidak Penting & Tidak Mendesak</div><div class="q-subtitle">Eliminasi atau tunda</div></div><span class="q-count" id="cnt4">0</span></div>
+    <div class="q-body" id="list4"><div class="empty-state"><div class="empty-icon">💤</div>Belum ada tugas</div></div>
+  </div>
+</div>
+
+<!-- LEVEL UP MODAL -->
+<div id="levelModal">
+  <div class="modal-box">
+    <div class="modal-wolf" id="modalEmoji">🐺</div>
+    <div class="modal-title" id="modalTitle">Level Up!</div>
+    <div class="modal-species" id="modalSpecies">Serigala Biasa</div>
+    <div class="modal-body" id="modalBody">Serigalamu semakin kuat!</div>
+    <button class="modal-btn" onclick="closeModal()">Lanjutkan 🌕</button>
+  </div>
+</div>
+
+<!-- NAME EDIT MODAL -->
+<div id="nameModal">
+  <div class="name-modal-box">
+    <div class="name-modal-emoji" id="nameModalEmoji">🐺</div>
+    <div class="name-modal-title">Ganti Nama Serigalamu</div>
+    <div class="name-modal-sub">Berikan nama unik untuk serigala kesayanganmu!</div>
+    <input class="name-modal-input" id="nameModalInput" maxlength="20" placeholder="Masukkan nama...">
+    <div class="name-modal-btns">
+      <button class="name-modal-cancel" onclick="closeNameModal()">Batal</button>
+      <button class="name-modal-save" onclick="savePetName()">Simpan ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+//  PET CONFIG – SERIGALA
+// ═══════════════════════════════════
+const PET_LEVELS = [
+  { level:1,  species:"Anak Serigala",      emoji:"🐺",  mood:"Serigala kecil yang ingin bertumbuh... 🌕",                xpNeeded:10  },
+  { level:2,  species:"Serigala Muda",      emoji:"🐺",  mood:"Aku mulai merasakan kekuatan dalam diriku! 🌙",            xpNeeded:25  },
+  { level:3,  species:"Serigala Petualang", emoji:"🐺",  mood:"Hutan luas ini tak membuatku takut! 🌲",                   xpNeeded:45  },
+  { level:4,  species:"Serigala Pemberani", emoji:"🐺",  mood:"Aku memimpin kawananku dengan percaya diri! 🦷",            xpNeeded:70  },
+  { level:5,  species:"Serigala Tangguh",   emoji:"🐺",  mood:"Tidak ada hambatan yang bisa menghentikanku! ⚡",           xpNeeded:100 },
+  { level:6,  species:"Serigala Buas",      emoji:"🐺",  mood:"Raung-ku terdengar ke seluruh hutan! 🌕🐺",                xpNeeded:140 },
+  { level:7,  species:"Serigala Alfa",      emoji:"🐺",  mood:"Aku adalah pemimpin kawanan yang disegani! 👑",             xpNeeded:190 },
+  { level:8,  species:"Serigala Mistis",    emoji:"🐺",  mood:"Kekuatan mistis mengalir dalam setiap langkahku... ✨",     xpNeeded:250 },
+  { level:9,  species:"Serigala Abadi",     emoji:"🐺",  mood:"Aku telah melampaui batas serigala biasa! 🌌",              xpNeeded:320 },
+  { level:10, species:"Serigala Legenda",   emoji:"🐺",  mood:"Namaku akan dikenang sepanjang masa. Legenda sejati! 🏆🌕", xpNeeded:9999 },
+];
+
+// Warna avatar berdasarkan level (semakin tinggi semakin intimidating)
+const PET_AVATAR_STYLES = [
+  { bg:"linear-gradient(135deg,#e8d5b7,#c4a882)", border:"#c4a882", glow:"rgba(196,168,130,0.4)" },  // lv1 coklat muda
+  { bg:"linear-gradient(135deg,#d4c5a9,#a89070)", border:"#a89070", glow:"rgba(168,144,112,0.4)" },  // lv2
+  { bg:"linear-gradient(135deg,#b8a898,#8c7060)", border:"#8c7060", glow:"rgba(140,112,96,0.4)"  },  // lv3
+  { bg:"linear-gradient(135deg,#9e9090,#6e5858)", border:"#6e5858", glow:"rgba(110,88,88,0.4)"   },  // lv4
+  { bg:"linear-gradient(135deg,#888080,#504040)", border:"#504040", glow:"rgba(80,64,64,0.4)"    },  // lv5
+  { bg:"linear-gradient(135deg,#605860,#381830)", border:"#5B21B6", glow:"rgba(91,33,182,0.5)"   },  // lv6 mulai ungu
+  { bg:"linear-gradient(135deg,#3d1a6e,#1a0a30)", border:"#7C3AED", glow:"rgba(124,58,237,0.6)"  },  // lv7
+  { bg:"linear-gradient(135deg,#1e0a4a,#0a0018)", border:"#8B5CF6", glow:"rgba(139,92,246,0.7)"  },  // lv8
+  { bg:"linear-gradient(135deg,#0d0020,#1a004a)", border:"#A78BFA", glow:"rgba(167,139,250,0.8)" },  // lv9 gelap mistis
+  { bg:"linear-gradient(135deg,#000010,#1a1a50)", border:"#C4B5FD", glow:"rgba(255,215,0,0.9)"   },  // lv10 legenda
+];
+
+const XP_PER_TASK = { q1:4, q2:3, q3:2, q4:1 };
+
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+let state = {
+  tasks: [], pet: { xp:0, level:1 },
+  petCustomName: 'Wolf',
+  streak: { count:0, lastDate:null },
+  completedCount: 0, nextId: 1
+};
+
+function save() { localStorage.setItem('focuspet_wolf_v1', JSON.stringify(state)); }
+function load() {
+  const raw = localStorage.getItem('focuspet_wolf_v1');
+  if (raw) { try { state = { ...state, ...JSON.parse(raw) }; } catch(e){} }
+}
+
+// ═══════════════════════════════════
+//  STREAK
+// ═══════════════════════════════════
+function updateStreak() {
+  const today = new Date().toDateString();
+  const last  = state.streak.lastDate;
+  if (!last) {
+    state.streak.count = 1; state.streak.lastDate = today;
+  } else if (last === today) {
+    // no change
+  } else {
+    const diff = (new Date(today) - new Date(last)) / 86400000;
+    if (diff === 1) { state.streak.count++; state.streak.lastDate = today; }
+    else if (diff >= 2) { state.streak.count = 1; state.streak.lastDate = today; showToast('😢 Streak reset! Jangan sampai terputus lagi ya!'); }
+  }
+  document.getElementById('streakCount').textContent = state.streak.count;
+  save();
+}
+
+// ═══════════════════════════════════
+//  PET NAME EDIT
+// ═══════════════════════════════════
+function openNameModal() {
+  const pet = getPetData(state.pet.level);
+  document.getElementById('nameModalEmoji').textContent = pet.emoji;
+  document.getElementById('nameModalInput').value = state.petCustomName;
+  document.getElementById('nameModal').classList.add('open');
+  setTimeout(() => {
+    const inp = document.getElementById('nameModalInput');
+    inp.focus(); inp.select();
+  }, 100);
+}
+function closeNameModal() { document.getElementById('nameModal').classList.remove('open'); }
+function savePetName() {
+  const val = document.getElementById('nameModalInput').value.trim();
+  if (!val) { document.getElementById('nameModalInput').focus(); return; }
+  state.petCustomName = val;
+  save(); renderPet();
+  closeNameModal();
+  showToast(`🐺 Namanya sekarang: ${val}!`);
+}
+
+// ═══════════════════════════════════
+//  PET LOGIC
+// ═══════════════════════════════════
+function getPetData(level) {
+  return PET_LEVELS[Math.min(level - 1, PET_LEVELS.length - 1)];
+}
+
+function addXP(amount) {
+  state.pet.xp += amount;
+  const oldLevel = state.pet.level;
+  while (state.pet.level < PET_LEVELS.length) {
+    const cur = getPetData(state.pet.level);
+    if (state.pet.xp >= cur.xpNeeded) {
+      state.pet.xp -= cur.xpNeeded;
+      state.pet.level++;
+      if (state.pet.level > oldLevel) showLevelUp(getPetData(state.pet.level));
+    } else { break; }
+  }
+  renderPet(); save();
+}
+
+function renderPet() {
+  const pet     = getPetData(state.pet.level);
+  const xpNeeded = pet.xpNeeded;
+  const pct     = Math.min((state.pet.xp / xpNeeded) * 100, 100);
+  const style   = PET_AVATAR_STYLES[Math.min(state.pet.level - 1, PET_AVATAR_STYLES.length - 1)];
+
+  // Avatar visual berubah per level
+  const avatar = document.getElementById('petAvatar');
+  avatar.textContent = pet.emoji;
+  avatar.style.background = style.bg;
+  avatar.style.border = `3px solid ${style.border}`;
+  avatar.style.boxShadow = `0 0 24px ${style.glow}`;
+
+  // Nama custom user
+  document.getElementById('petNameDisplay').textContent = state.petCustomName;
+  document.getElementById('petLevelBadge').textContent  = 'LV ' + state.pet.level;
+  document.getElementById('petSpecies').textContent     = pet.species;
+  document.getElementById('petMood').textContent        = pet.mood;
+  document.getElementById('xpBar').style.width          = pct + '%';
+  document.getElementById('xpText').textContent         = state.pet.xp + ' XP';
+
+  if (state.pet.level >= PET_LEVELS.length) {
+    document.getElementById('xpMax').textContent = '⭐ Level Legenda – Puncak Tertinggi!';
+  } else {
+    document.getElementById('xpMax').textContent = 'Butuh ' + (xpNeeded - state.pet.xp) + ' XP lagi';
+  }
+
+  const done  = state.tasks.filter(t => t.done).length;
+  const total = state.tasks.length;
+  document.getElementById('statDone').textContent  = done;
+  document.getElementById('statTotal').textContent = total;
+}
+
+// ═══════════════════════════════════
+//  CLASSIFY
+// ═══════════════════════════════════
+function classify(imp, urg) {
+  const hi = imp >= 6, hu = urg >= 6;
+  if (hi && hu)   return { q:'q1', xpKey:'q1' };
+  if (hi && !hu)  return { q:'q2', xpKey:'q2' };
+  if (!hi && hu)  return { q:'q3', xpKey:'q3' };
+  return { q:'q4', xpKey:'q4' };
+}
+
+// ═══════════════════════════════════
+//  ADD TASK
+// ═══════════════════════════════════
+function addTask() {
+  const name = document.getElementById('taskInput').value.trim();
+  const imp  = parseInt(document.getElementById('impSlider').value);
+  const urg  = parseInt(document.getElementById('urgSlider').value);
+  if (!name) { showToast('⚠️ Nama kegiatan tidak boleh kosong!'); return; }
+
+  const { q, xpKey } = classify(imp, urg);
+  state.tasks.push({ id: state.nextId++, name, imp, urg, q, xpKey, done: false });
+
+  document.getElementById('taskInput').value = '';
+  document.getElementById('impSlider').value = 5;
+  document.getElementById('urgSlider').value = 5;
+  document.getElementById('impVal').textContent = 5;
+  document.getElementById('urgVal').textContent = 5;
+
+  renderAll(); save();
+  const qNames = { q1:'Penting & Mendesak', q2:'Penting, Tidak Mendesak', q3:'Tidak Penting, Mendesak', q4:'Tidak Penting & Tidak Mendesak' };
+  showToast('✅ Ditambahkan ke: ' + qNames[q]);
+}
+
+// ═══════════════════════════════════
+//  TOGGLE / DELETE
+// ═══════════════════════════════════
+function toggleTask(id) {
+  const task = state.tasks.find(t => t.id === id);
+  if (!task) return;
+  if (!task.done) {
+    task.done = true;
+    state.completedCount++;
+    addXP(XP_PER_TASK[task.xpKey]);
+    showToast('🐺 +' + XP_PER_TASK[task.xpKey] + ' XP! ' + state.petCustomName + ' semakin kuat!');
+  } else {
+    task.done = false;
+    state.completedCount = Math.max(0, state.completedCount - 1);
+    state.pet.xp = Math.max(0, state.pet.xp - XP_PER_TASK[task.xpKey]);
+  }
+  renderAll(); save();
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  renderAll(); save();
+}
+
+// ═══════════════════════════════════
+//  RENDER MATRIX
+// ═══════════════════════════════════
+function renderAll() {
+  const groups = { q1:[], q2:[], q3:[], q4:[] };
+  for (const t of state.tasks) groups[t.q].push(t);
+
+  const empties = {
+    q1:'<div class="empty-state"><div class="empty-icon">✅</div>Kosong – bagus!</div>',
+    q2:'<div class="empty-state"><div class="empty-icon">📌</div>Belum ada tugas</div>',
+    q3:'<div class="empty-state"><div class="empty-icon">🔔</div>Belum ada tugas</div>',
+    q4:'<div class="empty-state"><div class="empty-icon">💤</div>Belum ada tugas</div>',
+  };
+
+  for (const [qKey, tasks] of Object.entries(groups)) {
+    const listEl = document.getElementById('list' + qKey.slice(1));
+    const cntEl  = document.getElementById('cnt'  + qKey.slice(1));
+    cntEl.textContent = tasks.length;
+    if (tasks.length === 0) { listEl.innerHTML = empties[qKey]; continue; }
+    listEl.innerHTML = tasks.map(t => `
+      <div class="task-item ${t.done ? 'done' : ''}">
+        <div class="task-check" onclick="toggleTask(${t.id})">
+          <span class="task-check-inner">✓</span>
+        </div>
+        <span class="task-name">${escapeHtml(t.name)}</span>
+        <div class="task-scores">
+          <span class="task-score-pill score-imp">P:${t.imp}</span>
+          <span class="task-score-pill score-urg">U:${t.urg}</span>
+        </div>
+        <button class="task-del" onclick="deleteTask(${t.id})" title="Hapus">✕</button>
+      </div>
+    `).join('');
+  }
+  renderPet();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════
+//  LEVEL UP MODAL
+// ═══════════════════════════════════
+function showLevelUp(pet) {
+  const style = PET_AVATAR_STYLES[Math.min(pet.level - 1, PET_AVATAR_STYLES.length - 1)];
+  const box = document.querySelector('.modal-box');
+  box.style.borderTop = `5px solid ${style.border}`;
+  document.getElementById('modalEmoji').textContent   = pet.emoji;
+  document.getElementById('modalTitle').textContent   = `${state.petCustomName} – Level ${pet.level}!`;
+  document.getElementById('modalSpecies').textContent = '🐺 ' + pet.species;
+  document.getElementById('modalBody').textContent    = pet.mood;
+  document.getElementById('levelModal').classList.add('open');
+}
+function closeModal() { document.getElementById('levelModal').classList.remove('open'); }
+
+// ═══════════════════════════════════
+//  AVATAR CLICK – HOWL
+// ═══════════════════════════════════
+document.getElementById('petAvatar').addEventListener('click', () => {
+  const el = document.getElementById('petAvatar');
+  el.classList.remove('howl');
+  void el.offsetWidth; // reflow
+  el.classList.add('howl');
+  el.addEventListener('animationend', () => el.classList.remove('howl'), { once: true });
+  const pet = getPetData(state.pet.level);
+  const howls = [
+    `🌕 Auuuu! Aku ${state.petCustomName} si ${pet.species}!`,
+    `🐺 ${state.petCustomName} sedang bersemangat! Ayo selesaikan tugasmu!`,
+    `⚡ ${pet.species} ${state.petCustomName} tidak mengenal rasa takut!`,
+    `🌙 ${state.petCustomName} melolong ke bulan... Awooooo!`,
+  ];
+  showToast(howls[Math.floor(Math.random() * howls.length)]);
+});
+
+// Klik nama untuk edit
+document.getElementById('petNameDisplay').addEventListener('click', openNameModal);
+
+// Enter di name modal
+document.getElementById('nameModalInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') savePetName();
+  if (e.key === 'Escape') closeNameModal();
+});
+
+// Klik luar modal menutup
+document.getElementById('nameModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('nameModal')) closeNameModal();
+});
+document.getElementById('levelModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('levelModal')) closeModal();
+});
+
+// Slider labels
+document.getElementById('impSlider').addEventListener('input', function() { document.getElementById('impVal').textContent = this.value; });
+document.getElementById('urgSlider').addEventListener('input', function() { document.getElementById('urgVal').textContent = this.value; });
+document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+// ═══════════════════════════════════
+//  INIT
+// ═══════════════════════════════════
+load();
+updateStreak();
+renderAll();
+</script>
+</body>
+</html>
